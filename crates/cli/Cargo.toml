@@ -1,0 +1,33 @@
+[package]
+name = "procreate-toolbox"
+description = "View, convert and inspect Procreate (.procreate) files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "procreate-toolbox"
+path = "src/main.rs"
+
+[features]
+default = ["gui"]
+gui = ["dep:procreate-toolbox-viewer"]
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { workspace = true }
+procreate-toolbox-core = { workspace = true }
+procreate-toolbox-viewer = { workspace = true, optional = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+assert_cmd = { workspace = true }
+procreate-toolbox-core = { workspace = true, features = ["test-util"] }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

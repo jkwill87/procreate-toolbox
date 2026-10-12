@@ -1,0 +1,35 @@
+[package]
+name = "procreate-toolbox-viewer"
+description = "egui viewer for Procreate (.procreate) files"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[lib]
+name = "procreate_viewer"
+
+[dependencies]
+anyhow = { workspace = true }
+eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "persistence", "wayland", "x11"] }
+egui = { workspace = true }
+egui_extras = { workspace = true, features = ["svg"] }
+image = { workspace = true, features = ["png"] }
+procreate-toolbox-core = { workspace = true }
+pollster = "0.4"
+rayon = { workspace = true }
+rfd = { workspace = true }
+serde = { workspace = true }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+egui_kittest = { version = "0.36", features = ["eframe", "wgpu", "snapshot"] }
+procreate-toolbox-core = { workspace = true, features = ["test-util"] }
+tempfile = { workspace = true }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+muda = { version = "0.21", default-features = false }
