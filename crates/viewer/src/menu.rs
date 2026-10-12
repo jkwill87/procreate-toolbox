@@ -31,6 +31,8 @@ pub fn menus() -> [(&'static str, Vec<Item>); 3] {
                 Item::Action("Export as PNG…", Action::ExportAs(Format::Png), None),
                 Item::Action("Export as JPEG…", Action::ExportAs(Format::Jpeg), None),
                 Item::Action("Export as PSD…", Action::ExportAs(Format::Psd), None),
+                #[cfg(feature = "timelapse")]
+                Item::Action("Export Timelapse as MP4…", Action::ExportTimelapse, None),
                 Item::Separator,
                 Item::Action("Close Tab", Action::CloseActive, cmd(Key::W)),
             ],
@@ -56,6 +58,8 @@ pub fn menus() -> [(&'static str, Vec<Item>); 3] {
 
 pub fn enabled(action: Action, app: &ViewerApp) -> bool {
     match action {
+        #[cfg(feature = "timelapse")]
+        Action::ExportTimelapse => app.active_tab().is_some_and(|tab| matches!(&tab.state, TabState::Ready(view) if view.doc.video_segments() > 0)),
         Action::Export
         | Action::ExportAs(_)
         | Action::ZoomIn

@@ -13,7 +13,8 @@ name = "procreate-toolbox"
 path = "src/main.rs"
 
 [features]
-default = ["gui"]
+default = ["gui", "timelapse"]
+timelapse = ["procreate-toolbox-core/timelapse", "procreate-toolbox-viewer?/timelapse"]
 gui = ["dep:procreate-toolbox-viewer"]
 
 [dependencies]

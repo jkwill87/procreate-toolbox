@@ -244,3 +244,56 @@ fn write_tiles(spec: &DocSpec, uuid: &str, canvas: &[u8], channels: usize, tiles
         }
     }
 }
+
+/// A synthetic MP4 for sample-table tests; payloads are not intended for decoding.
+#[cfg(feature = "timelapse")]
+pub fn timelapse_segment(hevc: bool, edits: Vec<mp4_track::Edit>) -> Vec<u8> {
+    use mp4_track::{AvcConfig, Codec, FourCc, HevcConfig, Mp4Writer, SampleInput, TrackConfig, TrackKind, WriterConfig};
+    let codec = if hevc {
+        let mut raw = vec![0; 23];
+        raw[0] = 1;
+        raw[21] = 0xff;
+        Codec::H265 { entry: FourCc(*b"hvc1"), config: HevcConfig { raw, nal_length_size: 4, arrays: vec![], sidecars: vec![] } }
+    } else {
+        Codec::H264 {
+            entry: FourCc(*b"avc1"),
+            config: AvcConfig {
+                raw: vec![1, 66, 0, 30, 255, 225, 0, 4, 0x67, 66, 0, 30, 1, 0, 2, 0x68, 0],
+                profile: 66,
+                profile_compat: 0,
+                level: 30,
+                nal_length_size: 4,
+                sps: vec![vec![0x67, 66, 0, 30]],
+                pps: vec![vec![0x68, 0]],
+                sidecars: vec![],
+            },
+        }
+    };
+    let mut writer = Mp4Writer::new(Cursor::new(vec![]), WriterConfig::default()).unwrap();
+    let id = writer
+        .add_track(TrackConfig {
+            kind: TrackKind::Video,
+            timescale: 1000,
+            language: "und".into(),
+            handler_name: "video".into(),
+            codec,
+            width: 16.0,
+            height: 16.0,
+            edit_list: edits,
+        })
+        .unwrap();
+    for (cts, is_sync, data) in [(20, true, &[0, 0, 0, 2, 0x65, 1][..]), (-10, false, &[0, 0, 0, 2, 0x41, 2][..])] {
+        writer.write_sample(id, &SampleInput { data, duration: 100, cts_offset: cts, is_sync }).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}
+
+/// Add arbitrary entries to a synthetic document archive.
+pub fn with_entries(bytes: Vec<u8>, entries: &[(&str, &[u8])]) -> Vec<u8> {
+    let mut writer = zip::ZipWriter::new_append(Cursor::new(bytes)).unwrap();
+    for (name, bytes) in entries {
+        writer.start_file(*name, SimpleFileOptions::default()).unwrap();
+        writer.write_all(bytes).unwrap();
+    }
+    writer.finish().unwrap().into_inner()
+}

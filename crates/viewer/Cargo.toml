@@ -11,6 +11,10 @@ repository.workspace = true
 [lib]
 name = "procreate_viewer"
 
+[features]
+default = ["timelapse"]
+timelapse = ["procreate-toolbox-core/timelapse"]
+
 [dependencies]
 anyhow = { workspace = true }
 eframe = { workspace = true, features = ["default_fonts", "wgpu", "accesskit", "persistence", "wayland", "x11"] }

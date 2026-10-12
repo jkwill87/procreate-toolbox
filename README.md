@@ -4,7 +4,7 @@
 
 View, convert and inspect Procreate (`.procreate`) files on macOS and Linux.
 
-- **convert** a drawing to PNG, JPEG or a layered PSD
+- **convert** a drawing to PNG, JPEG, a layered PSD, or the recorded timelapse as MP4
 - **info** prints document metadata and the layer tree, as text or JSON
 - **view** opens a viewer with zoom, pan, rotation, layer toggles and export
 
@@ -30,11 +30,35 @@ procreate-toolbox convert drawing.procreate drawing.png
 procreate-toolbox convert drawing.psd drawing.procreate      # either order works
 procreate-toolbox convert drawing.procreate out.bin --format jpg --quality 85
 procreate-toolbox convert drawing.procreate drawing.png --transparent
+procreate-toolbox convert drawing.procreate drawing.mp4
+procreate-toolbox convert drawing.mp4 drawing.procreate --force
+procreate-toolbox convert drawing.procreate out.bin --format mp4
 ```
 
 Whichever path is the `.procreate` file is the input. Files without that extension are detected
 by their contents. The output format comes from the other path's extension (`png`, `jpg` or
-`jpeg`, `psd`) unless `--format` is given. Existing files are only replaced with `--force`.
+`jpeg`, `psd`, `mp4`) unless `--format` is given. Existing files are only replaced with `--force`.
+
+MP4 exports the complete recorded timelapse at its original quality and speed, without
+re-encoding or applying canvas, layer, or viewer edits. `--quality` and `--transparent`
+are rejected for MP4. Compatible H.264 and HEVC segments may change decoder configuration;
+codec family, timescales, display dimensions, and embedded transforms must agree.
+Composition-time origins and edit media times are rebased together to preserve presentation
+timing at segment boundaries. Corrupt or incompatible segments are reported by name. Files without a recording report an error.
+MP4 exports validate ZIP integrity and publish atomically, preserving an existing output on failure.
+The viewer offers **Export Timelapse as MP4…** in the File menu and export dropdown.
+
+The default `timelapse` feature is forwarded explicitly by the CLI and viewer. No FFmpeg
+installation is required for exports or release packages. For a CLI with timelapse but no GUI:
+`cargo build -p procreate-toolbox --no-default-features --features timelapse --locked`.
+Use `--no-default-features --features gui` for a viewer without timelapse, or
+`--no-default-features` for image-only CLI builds. These builds report that MP4 requires
+`timelapse`; segment-count metadata remains available.
+
+Optional independent real-file validation (requires FFmpeg and ffprobe):
+`python3 scripts/verify_timelapse.py target/debug/procreate-toolbox samples`.
+It checks encoded packet hashes, timing, keyframes, segment boundaries, presentation duration,
+and full decoding of the four reference drawings. Keep real drawings in ignored `samples/`.
 
 ### info
 

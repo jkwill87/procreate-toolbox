@@ -77,6 +77,8 @@ pub enum Action {
     /// Export in the last format picked.
     Export,
     ExportAs(Format),
+    #[cfg(feature = "timelapse")]
+    ExportTimelapse,
     CloseTab(usize),
     CloseActive,
     SelectTab(usize),
@@ -233,11 +235,43 @@ impl ViewerApp {
         });
     }
 
+    #[cfg(feature = "timelapse")]
+    fn show_timelapse_dialog(&mut self, frame: &eframe::Frame) {
+        let Some(tab) = self.active_tab() else { return };
+        let TabState::Ready(view) = &tab.state else { return };
+        let doc = view.doc.clone();
+        let source = tab.path.clone();
+        let mut dialog = rfd::AsyncFileDialog::new()
+            .set_title("Export Timelapse as MP4")
+            .add_filter("MP4", &["mp4"])
+            .set_file_name(format!("{}.mp4", tab.title))
+            .set_parent(frame);
+        if let Some(dir) = tab.path.parent() {
+            dialog = dialog.set_directory(dir);
+        }
+        let picked = dialog.save_file();
+        self.jobs.spawn("export timelapse", move || {
+            let Some(handle) = pollster::block_on(picked) else { return JobResult::Cancelled };
+            let mut path = handle.path().to_owned();
+            if path.extension().is_none() {
+                path.set_extension("mp4");
+            }
+            let result = if path == source {
+                Err("refusing to replace the source document".into())
+            } else {
+                doc.export_timelapse(&path, true).map(|_| path).map_err(|e| e.to_string())
+            };
+            JobResult::Exported(result)
+        });
+    }
+
     fn apply(&mut self, ctx: &egui::Context, frame: &eframe::Frame, action: Action) {
         match action {
             Action::Open => self.show_open_dialog(frame),
             Action::Export => self.show_export_dialog(frame, self.prefs.export_format),
             Action::ExportAs(format) => self.show_export_dialog(frame, format),
+            #[cfg(feature = "timelapse")]
+            Action::ExportTimelapse => self.show_timelapse_dialog(frame),
             Action::CloseTab(i) => self.close_tab(i),
             Action::CloseActive => {
                 if let Some(i) = self.active {
@@ -595,6 +629,35 @@ mod tests {
         assert!(!menu::enabled(Action::Export, app));
         assert!(!menu::enabled(Action::RotateCw, app));
         assert!(menu::enabled(Action::CloseActive, app));
+    }
+
+    #[cfg(feature = "timelapse")]
+    #[test]
+    fn timelapse_action_requires_a_recording_and_export_reports_completion() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = fixture(dir.path());
+        let mut h = harness(vec![path.clone()]);
+        settle(&mut h);
+        assert!(!menu::enabled(Action::ExportTimelapse, h.state()));
+        let segment = procreate::testutil::timelapse_segment(false, vec![]);
+        let bytes = procreate::testutil::with_entries(std::fs::read(path).unwrap(), &[("video/segments/segment-1.mp4", &segment)]);
+        let doc = Document::from_bytes(bytes).unwrap();
+        h.state_mut().active_view_mut().unwrap().doc = doc.clone();
+        assert!(menu::enabled(Action::ExportTimelapse, h.state()));
+        let path = dir.path().join("recording.mp4");
+        let job_path = path.clone();
+        h.state_mut()
+            .jobs
+            .spawn("export timelapse", move || JobResult::Exported(doc.export_timelapse(&job_path, false).map(|_| job_path).map_err(|e| e.to_string())));
+        for _ in 0..1000 {
+            h.step();
+            if h.state().toasts.iter().any(|t| t.text.contains("recording.mp4")) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        assert!(path.is_file());
+        assert!(h.state().toasts.iter().any(|t| !t.error && t.text.contains("recording.mp4")));
     }
 
     #[test]

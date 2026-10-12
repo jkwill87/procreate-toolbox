@@ -49,6 +49,10 @@ fn toolbar(ui: &mut Ui, app: &mut ViewerApp, actions: &mut Vec<Action>) {
                 let tooltip = format!("Export as PNG, JPEG or PSD ({} repeats the last format)", shortcut_label("E"));
                 let response = icons::button(ui, "download", ICON_BOX, false, &tooltip);
                 egui::Popup::menu(&response).show(|ui| {
+                    #[cfg(feature = "timelapse")]
+                    if ui.add_enabled(view.as_ref().is_some_and(|v| v.doc.video_segments() > 0), egui::Button::new("MP4")).clicked() {
+                        actions.push(Action::ExportTimelapse);
+                    }
                     for format in Format::ALL {
                         if ui.selectable_label(format == last_format, format.label()).clicked() {
                             actions.push(Action::ExportAs(format));

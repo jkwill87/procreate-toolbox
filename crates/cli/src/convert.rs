@@ -12,23 +12,36 @@ pub struct Args {
 
     /// Output format; inferred from the output extension when omitted.
     #[arg(short, long, value_parser = parse_format)]
-    format: Option<Format>,
+    format: Option<OutputFormat>,
 
     /// Omit the background (PNG and PSD only).
     #[arg(short, long)]
     transparent: bool,
 
-    /// JPEG quality, 1 to 100.
-    #[arg(short, long, default_value_t = 90, value_parser = clap::value_parser!(u8).range(1..=100))]
-    quality: u8,
+    /// JPEG quality, 1 to 100 (default: 90).
+    #[arg(short, long, value_parser = clap::value_parser!(u8).range(1..=100))]
+    quality: Option<u8>,
 
     /// Overwrite the output if it exists.
     #[arg(long)]
     force: bool,
 }
 
-fn parse_format(s: &str) -> Result<Format, String> {
-    Format::from_name(s).ok_or_else(|| format!("unknown format `{s}`; expected png, jpg or psd"))
+#[derive(Clone, Copy)]
+enum OutputFormat {
+    Image(Format),
+    Mp4,
+}
+impl OutputFormat {
+    fn from_path(path: &Path) -> Option<Self> {
+        path.extension()?.to_str().and_then(|s| parse_format(s).ok())
+    }
+}
+fn parse_format(s: &str) -> Result<OutputFormat, String> {
+    if s.eq_ignore_ascii_case("mp4") {
+        return Ok(OutputFormat::Mp4);
+    }
+    Format::from_name(s).map(OutputFormat::Image).ok_or_else(|| format!("unknown format `{s}`; expected png, jpg, psd or mp4"))
 }
 
 fn is_procreate(path: &Path) -> bool {
@@ -53,7 +66,7 @@ pub fn run(args: Args) -> anyhow::Result<()> {
 
     let format = match args.format {
         Some(f) => f,
-        None => Format::from_path(&output).with_context(|| format!("can't tell the output format from {}; use --format", output.display()))?,
+        None => OutputFormat::from_path(&output).with_context(|| format!("can't tell the output format from {}; use --format", output.display()))?,
     };
     if !input.is_file() {
         bail!("{} does not exist", input.display());
@@ -62,9 +75,24 @@ pub fn run(args: Args) -> anyhow::Result<()> {
         bail!("{} already exists; pass --force to overwrite", output.display());
     }
 
+    if matches!(format, OutputFormat::Mp4) {
+        if args.quality.is_some() || args.transparent {
+            bail!("--quality and --transparent are not supported for MP4");
+        }
+        #[cfg(not(feature = "timelapse"))]
+        bail!("MP4 export requires the timelapse feature");
+    }
     let doc = Document::open(&input).with_context(|| format!("reading {}", input.display()))?;
-    let opts = ExportOptions { transparent: args.transparent, jpeg_quality: args.quality };
-    doc.export(&output, format, &opts).with_context(|| format!("writing {}", output.display()))?;
+    match format {
+        OutputFormat::Image(format) => {
+            let opts = ExportOptions { transparent: args.transparent, jpeg_quality: args.quality.unwrap_or(90) };
+            doc.export(&output, format, &opts).with_context(|| format!("writing {}", output.display()))?;
+        }
+        OutputFormat::Mp4 => {
+            #[cfg(feature = "timelapse")]
+            doc.export_timelapse(&output, args.force).with_context(|| format!("writing {}", output.display()))?;
+        }
+    }
     eprintln!("Wrote {}", output.display());
     Ok(())
 }

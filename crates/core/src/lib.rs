@@ -18,6 +18,8 @@ pub mod export;
 pub mod info;
 mod model;
 mod tiles;
+#[cfg(feature = "timelapse")]
+pub mod timelapse;
 
 #[cfg(any(test, feature = "test-util"))]
 pub mod testutil;

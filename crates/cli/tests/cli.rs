@@ -102,3 +102,40 @@ fn no_arguments_prints_help() {
     let out = cmd().assert().success().get_output().stdout.clone();
     assert!(String::from_utf8(out).unwrap().contains("convert"));
 }
+
+#[test]
+fn mp4_rejects_explicit_image_options() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = fixture(dir.path());
+    for options in [vec!["--quality", "90"], vec!["--transparent"]] {
+        let result = cmd().arg("convert").arg(&input).arg(dir.path().join("out.mp4")).args(options).assert().failure();
+        assert!(String::from_utf8_lossy(&result.get_output().stderr).contains("not supported for MP4"));
+    }
+}
+
+#[test]
+fn mp4_reports_missing_recording_or_disabled_feature() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = fixture(dir.path());
+    let result = cmd().arg("convert").arg(&input).arg(dir.path().join("out.mp4")).assert().failure();
+    let message = String::from_utf8_lossy(&result.get_output().stderr);
+    assert!(message.contains(if cfg!(feature = "timelapse") { "no recorded timelapse" } else { "requires the timelapse feature" }));
+    assert!(!dir.path().join("out.mp4").exists());
+}
+
+#[cfg(feature = "timelapse")]
+#[test]
+fn mp4_accepts_both_orders_format_override_and_force() {
+    let dir = tempfile::tempdir().unwrap();
+    let input = fixture(dir.path());
+    let segment = procreate::testutil::timelapse_segment(false, vec![]);
+    let bytes = procreate::testutil::with_entries(std::fs::read(&input).unwrap(), &[("video/segments/segment-1.mp4", &segment)]);
+    std::fs::write(&input, bytes).unwrap();
+    let forward = dir.path().join("out.mp4");
+    let reverse = dir.path().join("out.bin");
+    cmd().arg("convert").arg(&input).arg(&forward).assert().success();
+    cmd().arg("convert").arg(&reverse).arg(&input).args(["--format", "mp4"]).assert().success();
+    assert_eq!(std::fs::read(&forward).unwrap(), std::fs::read(&reverse).unwrap());
+    cmd().arg("convert").arg(&input).arg(&forward).assert().failure();
+    cmd().arg("convert").arg(&input).arg(&forward).arg("--force").assert().success();
+}

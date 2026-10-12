@@ -160,6 +160,11 @@ impl Document {
         self.source.video_segments
     }
 
+    #[cfg(feature = "timelapse")]
+    pub(crate) fn zip_bytes(&self) -> &[u8] {
+        &self.source.zip
+    }
+
     /// Size of the underlying `.procreate` file in bytes.
     pub fn file_size(&self) -> usize {
         self.source.zip.len()

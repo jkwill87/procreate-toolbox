@@ -12,8 +12,8 @@ authors = ["Jessy Williams"]
 repository = "https://github.com/jkwill87/procreate-toolbox"
 
 [workspace.dependencies]
-procreate-toolbox-core = { path = "crates/core" }
-procreate-toolbox-viewer = { path = "crates/viewer" }
+procreate-toolbox-core = { path = "crates/core", default-features = false }
+procreate-toolbox-viewer = { path = "crates/viewer", default-features = false }
 
 anyhow = "1"
 clap = { version = "4.6", features = ["derive"] }

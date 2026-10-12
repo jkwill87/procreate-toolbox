@@ -12,9 +12,13 @@ repository.workspace = true
 name = "procreate"
 
 [features]
+default = ["timelapse"]
+timelapse = ["dep:mp4-track", "dep:tempfile"]
 test-util = ["lzokay/compress"]
 
 [dependencies]
+mp4-track = { version = "0.1.0", optional = true }
+tempfile = { workspace = true, optional = true }
 flate2 = "1"
 image = { workspace = true, features = ["png", "jpeg"] }
 lz4_flex = { workspace = true }
@@ -26,7 +30,7 @@ thiserror = { workspace = true }
 zip = { workspace = true }
 
 [dev-dependencies]
-procreate-toolbox-core = { path = ".", features = ["test-util"] }
+procreate-toolbox-core = { path = ".", default-features = false, features = ["test-util"] }
 psd = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }

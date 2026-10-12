@@ -50,6 +50,10 @@ jobs:
       - name: Test
         run: cargo test --workspace --locked
 
-      - name: Build without the GUI
+      - name: Test optional feature combinations
         if: runner.os == 'Linux'
-        run: cargo build -p procreate-toolbox --no-default-features --locked
+        run: |
+          cargo test -p procreate-toolbox --no-default-features --locked
+          cargo test -p procreate-toolbox --no-default-features --features timelapse --locked
+          cargo test -p procreate-toolbox -p procreate-toolbox-viewer --no-default-features --features gui --locked
+          cargo clippy --workspace --all-targets --no-default-features --locked -- -D warnings
