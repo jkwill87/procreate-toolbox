@@ -89,12 +89,6 @@ fn toolbar(ui: &mut Ui, app: &mut ViewerApp, actions: &mut Vec<Action>) {
                 if icons::button(ui, "rotate-cw", ICON_BOX, false, "Rotate view right (R)").clicked() {
                     v.rotate(true);
                 }
-                if icons::button(ui, "flip-horizontal", ICON_BOX, v.flip_h, "Flip view horizontally (H)").clicked() {
-                    v.flip_h = !v.flip_h;
-                }
-                if icons::button(ui, "flip-vertical", ICON_BOX, v.flip_v, "Flip view vertically (V)").clicked() {
-                    v.flip_v = !v.flip_v;
-                }
             });
 
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

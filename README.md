@@ -77,7 +77,6 @@ from Finder.
 | Pan                 | Drag, or scroll                              |
 | Fit, actual pixels  | `0` or double-click, `1`                     |
 | Rotate view         | `R`, Shift-R                                 |
-| Flip view           | `H`, `V`                                     |
 
 The layers panel toggles visibility and edits opacity and blend modes; the canvas and any export
 from the viewer reflect those changes. Nothing is ever written back to the `.procreate` file.

@@ -45,8 +45,6 @@ pub fn menus() -> [(&'static str, Vec<Item>); 3] {
                 Item::Separator,
                 Item::Action("Rotate Clockwise", Action::RotateCw, key(Modifiers::NONE, Key::R)),
                 Item::Action("Rotate Counter-clockwise", Action::RotateCcw, key(Modifiers::SHIFT, Key::R)),
-                Item::Action("Flip Horizontal", Action::FlipHorizontal, key(Modifiers::NONE, Key::H)),
-                Item::Action("Flip Vertical", Action::FlipVertical, key(Modifiers::NONE, Key::V)),
                 Item::Separator,
                 Item::Action("Toggle Layers Panel", Action::ToggleDock, None),
                 Item::Action("Cycle Theme", Action::ToggleTheme, None),
@@ -65,9 +63,7 @@ pub fn enabled(action: Action, app: &ViewerApp) -> bool {
         | Action::FitToWindow
         | Action::ActualSize
         | Action::RotateCw
-        | Action::RotateCcw
-        | Action::FlipHorizontal
-        | Action::FlipVertical => matches!(app.active_tab().map(|t| &t.state), Some(TabState::Ready(_))),
+        | Action::RotateCcw => matches!(app.active_tab().map(|t| &t.state), Some(TabState::Ready(_))),
         Action::CloseActive | Action::NextTab => !app.tabs.is_empty(),
         _ => true,
     }

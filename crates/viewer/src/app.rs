@@ -89,8 +89,6 @@ pub enum Action {
     ActualSize,
     RotateCw,
     RotateCcw,
-    FlipHorizontal,
-    FlipVertical,
     /// macOS uses the native Window menu item instead.
     #[cfg(not(target_os = "macos"))]
     Minimize,
@@ -261,14 +259,7 @@ impl ViewerApp {
             #[cfg(not(target_os = "macos"))]
             Action::Minimize => ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true)),
             Action::Quit => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
-            Action::ZoomIn
-            | Action::ZoomOut
-            | Action::FitToWindow
-            | Action::ActualSize
-            | Action::RotateCw
-            | Action::RotateCcw
-            | Action::FlipHorizontal
-            | Action::FlipVertical => {
+            Action::ZoomIn | Action::ZoomOut | Action::FitToWindow | Action::ActualSize | Action::RotateCw | Action::RotateCcw => {
                 if let Some(view) = self.active_view_mut() {
                     apply_view(&mut view.view, action);
                 }
@@ -347,7 +338,7 @@ impl ViewerApp {
         if !unfocused {
             return;
         }
-        let mut aliases = vec![
+        let aliases = [
             (KeyboardShortcut::new(Modifiers::COMMAND, Key::Equals), Action::ZoomIn),
             (KeyboardShortcut::new(Modifiers::NONE, Key::Plus), Action::ZoomIn),
             (KeyboardShortcut::new(Modifiers::NONE, Key::Equals), Action::ZoomIn),
@@ -355,11 +346,6 @@ impl ViewerApp {
             (KeyboardShortcut::new(Modifiers::NONE, Key::Num0), Action::FitToWindow),
             (KeyboardShortcut::new(Modifiers::NONE, Key::Num1), Action::ActualSize),
         ];
-        // Cmd H is the standard Hide on macOS.
-        if !cfg!(target_os = "macos") {
-            aliases.push((KeyboardShortcut::new(Modifiers::COMMAND, Key::H), Action::FlipHorizontal));
-            aliases.push((KeyboardShortcut::new(Modifiers::COMMAND, Key::V), Action::FlipVertical));
-        }
         for (s, action) in aliases {
             if menu::enabled(action, self) && shortcut(s) {
                 actions.push(action);
@@ -409,8 +395,6 @@ fn apply_view(v: &mut ViewState, action: Action) {
         Action::ActualSize => v.actual_size(),
         Action::RotateCw => v.rotate(true),
         Action::RotateCcw => v.rotate(false),
-        Action::FlipHorizontal => v.flip_h = !v.flip_h,
-        Action::FlipVertical => v.flip_v = !v.flip_v,
         _ => {}
     }
 }
@@ -609,7 +593,7 @@ mod tests {
 
         app.tabs[0].state = TabState::Loading;
         assert!(!menu::enabled(Action::Export, app));
-        assert!(!menu::enabled(Action::FlipHorizontal, app));
+        assert!(!menu::enabled(Action::RotateCw, app));
         assert!(menu::enabled(Action::CloseActive, app));
     }
 
@@ -623,11 +607,9 @@ mod tests {
         h.run_steps(2);
         assert_eq!(h.state_mut().active_view_mut().unwrap().view.quarter_turns, 3);
         h.key_press(Key::R);
-        h.key_press(Key::H);
         h.run_steps(2);
         let view = &h.state_mut().active_view_mut().unwrap().view;
         assert_eq!(view.quarter_turns, 0);
-        assert!(view.flip_h);
 
         h.key_press_modifiers(Modifiers::COMMAND, Key::W);
         h.run_steps(2);
@@ -659,9 +641,9 @@ mod tests {
 
         h.get_by_label("View").click();
         h.run_steps(2);
-        h.get_by_label_contains("Flip Horizontal").click();
+        h.get_by_label_contains("Rotate Clockwise").click();
         h.run_steps(2);
-        assert!(h.state_mut().active_view_mut().unwrap().view.flip_h);
+        assert_eq!(h.state_mut().active_view_mut().unwrap().view.quarter_turns, 1);
     }
 
     #[cfg(target_os = "macos")]

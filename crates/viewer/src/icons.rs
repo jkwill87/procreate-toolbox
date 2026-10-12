@@ -21,8 +21,6 @@ static ICONS: &[(&str, &[u8])] = icons![
     "eye",
     "eye-off",
     "file-image",
-    "flip-horizontal",
-    "flip-vertical",
     "folder",
     "folder-open",
     "layers",

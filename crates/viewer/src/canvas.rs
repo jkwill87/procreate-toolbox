@@ -1,5 +1,5 @@
 //! The document view: a composited image split into GPU textures, with zoom
-//! about the pointer, panning, 90° view rotation and flips.
+//! about the pointer, panning, 90° view rotation.
 
 use egui::{Color32, Mesh, Pos2, Rect, Sense, Shape, TextureHandle, TextureOptions, Ui, Vec2, pos2, vec2};
 use image::RgbaImage;
@@ -19,8 +19,6 @@ pub struct ViewState {
     /// Image-space point shown at the centre of the canvas.
     pub center: Vec2,
     pub quarter_turns: u8,
-    pub flip_h: bool,
-    pub flip_v: bool,
     pub fit_pending: bool,
     /// Last canvas rect and scale factor, for toolbar actions between frames.
     last_rect: Rect,
@@ -29,7 +27,7 @@ pub struct ViewState {
 
 impl Default for ViewState {
     fn default() -> Self {
-        Self { zoom: 1.0, center: Vec2::ZERO, quarter_turns: 0, flip_h: false, flip_v: false, fit_pending: true, last_rect: Rect::NOTHING, last_ppp: 1.0 }
+        Self { zoom: 1.0, center: Vec2::ZERO, quarter_turns: 0, fit_pending: true, last_rect: Rect::NOTHING, last_ppp: 1.0 }
     }
 }
 
@@ -38,14 +36,8 @@ impl ViewState {
         self.zoom / ppp
     }
 
-    /// Image space to screen-relative offset (before scaling), honouring flips then rotation.
+    /// Image space to screen-relative offset (before scaling), honouring rotation.
     fn map_vec(&self, mut v: Vec2) -> Vec2 {
-        if self.flip_h {
-            v.x = -v.x;
-        }
-        if self.flip_v {
-            v.y = -v.y;
-        }
         for _ in 0..self.quarter_turns % 4 {
             v = vec2(-v.y, v.x);
         }
@@ -55,12 +47,6 @@ impl ViewState {
     fn unmap_vec(&self, mut v: Vec2) -> Vec2 {
         for _ in 0..self.quarter_turns % 4 {
             v = vec2(v.y, -v.x);
-        }
-        if self.flip_v {
-            v.y = -v.y;
-        }
-        if self.flip_h {
-            v.x = -v.x;
         }
         v
     }
@@ -205,12 +191,10 @@ mod tests {
     fn mapping_round_trips_for_every_orientation() {
         let rect = Rect::from_min_size(pos2(10.0, 20.0), vec2(800.0, 600.0));
         for turns in 0..4 {
-            for (flip_h, flip_v) in [(false, false), (true, false), (false, true), (true, true)] {
-                let view = ViewState { zoom: 1.5, center: vec2(100.0, 50.0), quarter_turns: turns, flip_h, flip_v, ..Default::default() };
-                let p = vec2(37.0, 81.0);
-                let back = view.screen_to_image(rect, 2.0, view.image_to_screen(rect, 2.0, p));
-                assert!((back - p).length() < 1e-3, "turns={turns} flip=({flip_h},{flip_v})");
-            }
+            let view = ViewState { zoom: 1.5, center: vec2(100.0, 50.0), quarter_turns: turns, ..Default::default() };
+            let p = vec2(37.0, 81.0);
+            let back = view.screen_to_image(rect, 2.0, view.image_to_screen(rect, 2.0, p));
+            assert!((back - p).length() < 1e-3, "turns={turns}");
         }
     }
 
